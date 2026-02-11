@@ -1,0 +1,94 @@
+manifest:
+  version: "0.1.3"
+  schema: https://a2as.org/cert/schema
+  subject:
+    name: harshtomar1234/travel-planner
+    source: https://github.com/harshtomar1234/travel-planner
+    branch: main
+    commit: "6fc8cd2b"
+    scope: [agents/activities_agent/agent.py, agents/flight_agent/agent.py, agents/host_agent/agent.py, agents/stay_agent/agent.py,
+      load_env.py]
+  issued:
+    by: A2AS.org
+    at: '2026-02-11T17:01:51Z'
+    url: https://a2as.org/certified/agents/harshtomar1234/travel-planner
+  signatures:
+    digest: sha256:_mDDQLS2NX1Qb56_HUBN9DNsVHb7KFingSCFOypCtrA
+    key: ed25519:wLC_zOyfIhajKFl2BohKzP8-33Frv9HB3_eWH3agKj8
+    sig: ed25519:j0eq6P413Zw3x74pl9gmIvQZ31ja016R-bgqqz2l-X_FX_02Tia1c2YxdNHVGPH8z-qI8txnig8X10oOPCodCQ
+
+agents:
+  activities_agent:
+    type: instance
+    models: [LiteLlm]
+    params:
+      name: activities_agent
+      description: Suggests interesting activities for the user at a destination.
+      instruction: ['Given a destination, dates, and budget, suggest 2-3 engaging tourist or cultural activities. For each
+          activity, provide name, a short description, price estimate, and duration in hours. Respond in plain English (not
+          JSON). Keep it concise and well-formatted.']
+  flight_agent:
+    type: instance
+    models: [LiteLlm]
+    params:
+      name: flight_agent
+      description: Suggests flight options for a destination.
+      instruction: ['Given a destination, travel dates, and budget, suggest 1-2 realistic flight options. Include airline
+          name, price, and departure time. Ensure flights fit within the budget.']
+  host_agent:
+    type: instance
+    models: [LiteLlm]
+    params:
+      name: host_agent
+      description: Coordinates travel planning by calling flight, stay, and activity agents.
+      instruction: ['You are the host agent responsible for orchestrating trip planning tasks. You call external agents to
+          gather flights, stays, and activities, then return a final result.']
+  stay_agent:
+    type: instance
+    models: [LiteLlm]
+    params:
+      name: stay_agent
+      description: Suggests hotel or stay options for a destination.
+      instruction: ['Given a destination, travel dates, and budget, suggest 2-3 hotel or stay options. Include hotel name,
+          price per night, and location. Ensure suggestions are within budget.']
+
+models:
+  LiteLlm:
+    type: function
+    agents: [activities_agent, flight_agent, stay_agent, host_agent]
+    params:
+      wrapper: LiteLlm
+      arg_0: openai/gpt-4o
+
+imports:
+  Agent: google.adk.agents.Agent
+  create_app: common.a2a_server.create_app
+  execute: agent.execute
+  InMemorySessionService: google.adk.sessions.InMemorySessionService
+  json: json
+  LiteLlm: google.adk.models.lite_llm.LiteLlm
+  load_dotenv: dotenv.load_dotenv
+  load_env: load_env
+  os: os
+  run: task_manager.run
+  Runner: google.adk.runners.Runner
+  sys: sys
+  types: google.genai.types
+  uvicorn: uvicorn
+
+functions:
+  execute:
+    type: async
+    module: agents.host_agent.agent
+    args: [request]
+  run:
+    type: async
+    module: agents.activities_agent.task_manager
+    args: [payload]
+
+variables:
+  OPENAI_API_KEY:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [load_env]
